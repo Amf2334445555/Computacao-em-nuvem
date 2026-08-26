@@ -1,197 +1,202 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
-<meta charset="UTF-8">
-<title>Teste S3 - Firestore Save/Read</title>
-<style>
-  body { font-family: Arial, sans-serif; max-width: 500px; margin: 40px auto; padding: 0 20px; }
-  h1 { font-size: 20px; }
-  input { display: block; width: 100%; margin-bottom: 10px; padding: 8px; box-sizing: border-box; }
-  button { padding: 8px 16px; margin-right: 8px; margin-bottom: 20px; cursor: pointer; }
-  ul { padding-left: 20px; }
-  li { margin-bottom: 4px; }
-  #status { font-size: 13px; color: #555; margin-bottom: 15px; }
-</style>
+  <meta charset="UTF-8">
+  <title>Cadastro de Alunos</title>
 </head>
+
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    max-width: 500px;
+    margin: 40px auto;
+    padding: 0 20px;
+  }
+
+  h1 {
+    font-size: 20px;
+  }
+
+  input {
+    display: block;
+    width: 100%;
+    margin-bottom: 10px;
+    padding: 8px;
+    box-sizing: border-box;
+  }
+
+  button {
+    padding: 8px 16px;
+    margin-right: 8px;
+    margin-bottom: 20px;
+    cursor: pointer;
+  }
+
+  ul {
+    padding-left: 20px;
+  }
+
+  li {
+    margin-bottom: 4px;
+  }
+
+  #status {
+    font-size: 13px;
+    color: #555;
+    margin-bottom: 15px;
+  }
+</style>
+
 <body>
+  <h1>Cadastro de Alunos</h1>
 
-<h1>Teste S3 — Firestore (save/read)</h1>
-<p id="status">Pronto.</p>
+  <p id="status">Pronto.</p>
 
-<h3>Salvar novo aluno</h3>
-<input id="nome" placeholder="Nome">
-<input id="idade" type="number" placeholder="Idade">
-<input id="curso" placeholder="Curso">
-<button onclick="salvarAluno()">Salvar</button>
+  <h3>Novo aluno</h3>
 
-<h3>Alunos cadastrados</h3>
-<button onclick="listarAlunos()">Listar</button>
-<ul id="lista"></ul>
+  <input id="nome" placeholder="Nome">
+  <input id="idade" type="number" placeholder="Idade">
+  <input id="curso" placeholder="Curso">
 
-<script type="module">
+  <button onclick="salvarAluno()">Salvar</button>
 
-  import { initializeApp } 
+  <h3>Alunos cadastrados</h3>
+
+  <button onclick="listarAlunos()">Listar</button>
+
+  <ul id="lista"></ul>
+
+  <script type="module">
+    import { initializeApp } 
     from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 
-  import { 
-    getFirestore, 
-    collection, 
-    addDoc, 
-    getDocs,
-    doc,
-    updateDoc,
-    deleteDoc
-  }
-    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      getDocs,
+      doc,
+      updateDoc,
+      deleteDoc
+    } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAzrnz-D4fG7DZ54erGH7JznRjUTY3CWmo",
+      authDomain: "nuvem2-adrian-feeea.firebaseapp.com",
+      projectId: "nuvem2-adrian-feeea",
+      storageBucket: "nuvem2-adrian-feeea.firebasestorage.app",
+      messagingSenderId: "781799695385",
+      appId: "1:781799695385:web:edf595b9f473469748f688"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const status = document.getElementById("status");
 
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyAzrnz-D4fG7DZ54erGH7JznRjUTY3CWmo",
-    authDomain: "nuvem2-adrian-feeea.firebaseapp.com",
-    projectId: "nuvem2-adrian-feeea",
-    storageBucket: "nuvem2-adrian-feeea.firebasestorage.app",
-    messagingSenderId: "781799695385",
-    appId: "1:781799695385:web:edf595b9f473469748f688"
-  };
+    // SALVAR ALUNO
 
+    window.salvarAluno = async function() {
+      const nome = document.getElementById("nome").value;
+      const idade = Number(document.getElementById("idade").value);
+      const curso = document.getElementById("curso").value;
 
-  // Initialize Firebase
-  const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
-  const status = document.getElementById("status");
+      if (!nome || !curso) {
+        status.textContent = "Preencha todos os campos.";
+        return;
+      }
 
-
-  window.salvarAluno = async function () {
-    const nome = document.getElementById("nome").value;
-    const idade = Number(document.getElementById("idade").value);
-    const curso = document.getElementById("curso").value;
-
-    if (!nome || !curso) {
-      status.textContent = "Preencha nome e curso antes de salvar.";
-      return;
-    }
-
-    try {
-
-      status.textContent = "Salvando...";
-
-      await addDoc(
-        collection(db, "alunos"), 
-        { 
-          nome, 
-          idade, 
-          curso 
-        }
-      );
-
-      status.textContent = "Aluno salvo com sucesso.";
-      document.getElementById("nome").value = "";
-      document.getElementById("idade").value = "";
-      document.getElementById("curso").value = "";
-    } catch (erro) {
-      status.textContent = "Erro ao salvar: " + erro.message;
-      console.error(erro);
-    }
-  };
-
-
-  window.listarAlunos = async function () {
-    const lista = document.getElementById("lista");
-    lista.innerHTML = "";
-    status.textContent = "Carregando...";
-    try {
-
-      const querySnapshot = 
-        await getDocs(collection(db, "alunos"));
-      querySnapshot.forEach((doc) => {
-        const d = doc.data();
-        const item = document.createElement("li");
-        item.textContent = 
-          `${d.nome} — ${d.idade} anos — ${d.curso}`;
-
-
-        // Botão Editar
-        const botaoEditar = document.createElement("button");
-        botaoEditar.textContent = "Editar";
-        botaoEditar.onclick = function () {
-          editarAluno(doc.id);
-        };
-
-        // Botão Apagar
-        const botaoApagar = document.createElement("button");
-        botaoApagar.textContent = "Apagar";
-        botaoApagar.onclick = function () {
-          apagarAluno(doc.id);
-        };
-
-
-        item.appendChild(botaoEditar);
-        item.appendChild(botaoApagar);
-        lista.appendChild(item);
-
+      await addDoc(collection(db, "alunos"), {
+        nome: nome,
+        idade: idade,
+        curso: curso
       });
 
-
-      status.textContent = 
-        `${querySnapshot.size} aluno(s) carregado(s).`;
-
-    } catch (erro) {
-      status.textContent = "Erro ao listar: " + erro.message;
-      console.error(erro);
-
-    }
-  };
-
-  // Editar aluno
-  window.editarAluno = async function (id) {
-
-    const nome = prompt("Digite o novo nome:");
-    if (nome === null) {
-      return;
-    }
-    const idade = prompt("Digite a nova idade:");
-    if (idade === null) {
-      return;
-    }
-    const curso = prompt("Digite o novo curso:");
-    if (curso === null) {
-      return;
-    }
-
-
-    try {
-      status.textContent = "Atualizando...";
-      const alunoRef = doc(db, "alunos", id);
-      await updateDoc(
-        alunoRef,
-        {
-          nome: nome,
-          idade: Number(idade),
-          curso: curso
-        }
-      );
-
-      status.textContent = "Aluno atualizado com sucesso.";
+      status.textContent = "Aluno salvo!";
       listarAlunos();
-
-    } catch (erro) {
-      status.textContent = "Erro ao editar: " + erro.message;
-      console.error(erro);
-
-    }
-  };
+    };
 
 
-  // Apagar aluno
-  window.apagarAluno = async function (id) {
-    const confirmar = confirm("Tem certeza?");
+    // LISTAR ALUNOS
 
-      const alunoRef = doc(db, "alunos", id);
-      await deleteDoc(alunoRef);
+    window.listarAlunos = async function() {
+      const lista = document.getElementById("lista");
+      lista.innerHTML = "";
+
+      const alunos = await getDocs(collection(db, "alunos"));
+
+      alunos.forEach((aluno) => {
+        const dados = aluno.data();
+        const item = document.createElement("li");
+
+        item.textContent =
+          `${dados.nome} — ${dados.idade} anos — ${dados.curso} `;
+
+
+        // BOTÃO EDITAR
+
+        const editar = document.createElement("button");
+        editar.textContent = "Editar";
+
+        editar.onclick = function() {
+          editarAluno(aluno.id);
+        };
+
+
+        // BOTÃO APAGAR
+
+        const apagar = document.createElement("button");
+        apagar.textContent = "Apagar";
+
+        apagar.onclick = function() {
+          apagarAluno(aluno.id);
+        };
+
+        item.appendChild(editar);
+        item.appendChild(apagar);
+        lista.appendChild(item);
+      });
+
+      status.textContent =
+        `${alunos.size} aluno(s) carregado(s).`;
+    };
+
+
+    // EDITAR ALUNO
+
+    window.editarAluno = async function(id) {
+      const nome = prompt("Novo nome:");
+      if (!nome) return;
+
+      const idade = prompt("Nova idade:");
+      if (!idade) return;
+
+      const curso = prompt("Novo curso:");
+      if (!curso) return;
+
+      await updateDoc(doc(db, "alunos", id), {
+        nome: nome,
+        idade: Number(idade),
+        curso: curso
+      });
+
+      status.textContent = "Aluno atualizado!";
       listarAlunos();
-  };
+    };
 
-</script>
 
+    // APAGAR ALUNO
+
+    window.apagarAluno = async function(id) {
+      if (!confirm("Deseja apagar este aluno?")) {
+        return;
+      }
+
+      await deleteDoc(doc(db, "alunos", id));
+
+      status.textContent = "Aluno apagado!";
+      listarAlunos();
+    };
+  </script>
 </body>
 </html>
